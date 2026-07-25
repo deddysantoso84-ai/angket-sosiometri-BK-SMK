@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi & Sosiometri BK SMK</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; color: black; font-size: 12pt; }
+            .page-break { page-break-before: always; }
+        }
+        .print-only { display: none; }
+        .node-hover { cursor: pointer; transition: transform 0.2s, filter 0.2s; }
+        .node-hover:hover { transform: scale(1.15); filter: drop-shadow(0px 4px 8px rgba(0,0,0,0.3)); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center flex-wrap gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i class="fa-solid fa-diagram-project text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Sosiometri BK SMK</h1>
+                    <p class="text-xs text-slate-400">Teknik Mesin (TM) | TKRO | Layanan Kesehatan (LK) | ULP</p>
+                </div>
+            </div>
+
+            <!-- Role Selector / Tabs -->
+            <div class="flex items-center bg-slate-800 p-1 rounded-xl space-x-1 border border-slate-700">
+                <button onclick="switchTab('student')" id="tab-student" class="px-4 py-1.5 text-xs font-semibold rounded-lg transition-all bg-indigo-600 text-white shadow">
+                    <i class="fa-solid fa-pen-to-square mr-1.5"></i> Form Angket Siswa
+                </button>
+                <button onclick="switchTab('admin')" id="tab-admin" class="px-4 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-user-gear mr-1.5"></i> Dasbor Guru BK
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full">
+
+        <!-- STUDENT QUESTIONNAIRE TAB -->
+        <section id="view-student" class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 p-6 text-white">
+                <div class="flex items-center space-x-2 text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-1">
+                    <i class="fa-solid fa-clipboard-question"></i> Angket Sosiometri Siswa SMK
+                </div>
+                <h2 class="text-2xl font-bold">Pemilihan Rekan Kerja Praktik / Kelompok</h2>
+                <p class="text-xs text-indigo-100 mt-1 leading-relaxed">
+                    Jawabanmu dijamin <strong class="underline">SANGAT RAHASIA</strong> dan hanya diketahui oleh Guru Bimbingan Konseling (BK) untuk kelancaran pembelajaran praktik & kelompok.
+                </p>
+            </div>
+
+            <form id="form-sosiometri" onsubmit="submitAngket(event)" class="p-6 space-y-6">
+                <!-- Class & Major Selection -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tingkat Kelas</label>
+                        <select id="student-grade" onchange="updateStudentDropdowns()" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="">-- Pilih Kelas --</option>
+                            <option value="X">Kelas X</option>
+                            <option value="XI">Kelas XI</option>
+                            <option value="XII">Kelas XII</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Konsentrasi Keahlian (Jurusan)</label>
+                        <select id="student-major" onchange="updateStudentDropdowns()" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="">-- Pilih Jurusan --</option>
+                            <option value="TM">Teknik Mesin (TM)</option>
+                            <option value="TKRO">Teknik Kendaraan Ringan Otomotif (TKRO)</option>
+                            <option value="LK">Layanan Kesehatan (LK)</option>
+                            <option value="ULP">Usaha Layanan Pariwisata (ULP)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Self Identity Dropdown -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Kamu (Responden)</label>
+                    <select id="student-self" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="">-- Pilih Kelas & Jurusan Terlebih Dahulu --</option>
+                    </select>
+                </div>
+
+                <!-- Prompt Card -->
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-amber-900 text-xs leading-relaxed flex items-start space-x-3">
+                    <i class="fa-solid fa-lightbulb text-amber-600 text-lg mt-0.5"></i>
+                    <div>
+                        <strong>Pertanyaan Sosiometri Praktik SMK:</strong><br>
+                        <em>"Jika guru memberikan tugas kelompok atau praktik keahlian di bengkel/laboratorium sekolah, siapakah 3 orang teman sekelas yang paling kamu harapkan untuk menjadi rekan dalam kelompokmu?"</em>
+                    </div>
+                </div>
+
+                <!-- Choice 1, 2, 3 -->
+                <div class="space-y-4 pt-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            <span class="inline-block w-5 h-5 bg-indigo-600 text-white rounded-full text-center leading-5 text-[10px] mr-1">1</span>
+                            Pilihan Utama (Bobot 3 Point)
+                        </label>
+                        <select id="choice-1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="">-- Pilih Teman Ke-1 --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            <span class="inline-block w-5 h-5 bg-indigo-500 text-white rounded-full text-center leading-5 text-[10px] mr-1">2</span>
+                            Pilihan Kedua (Bobot 2 Point)
+                        </label>
+                        <select id="choice-2" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="">-- Pilih Teman Ke-2 --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            <span class="inline-block w-5 h-5 bg-indigo-400 text-white rounded-full text-center leading-5 text-[10px] mr-1">3</span>
+                            Pilihan Ketiga (Bobot 1 Point)
+                        </label>
+                        <select id="choice-3" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="">-- Pilih Teman Ke-3 --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Memilih Pilihan Utama (Opsional)</label>
+                        <textarea id="choice-reason" rows="2" placeholder="Contoh: Orangnya terampil, komunikatif, dan rajin saat praktik..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition-all flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Kirim Jawaban Angket</span>
+                </button>
+            </form>
+        </section>
+
+
+        <!-- GURU BK ADMIN DASHBOARD TAB -->
+        <section id="view-admin" class="hidden space-y-6">
+
+            <!-- Admin Filters & Action Toolbar -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 no-print flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center space-x-3 w-full md:w-auto">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Filter Kelas</label>
+                        <select id="admin-filter-grade" onchange="renderAdminDashboard()" class="mt-1 px-3 py-1.5 bg-slate-100 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-indigo-500">
+                            <option value="X">Kelas X</option>
+                            <option value="XI">Kelas XI</option>
+                            <option value="XII">Kelas XII</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Filter Jurusan</label>
+                        <select id="admin-filter-major" onchange="renderAdminDashboard()" class="mt-1 px-3 py-1.5 bg-slate-100 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-indigo-500">
+                            <option value="TM">TM (Teknik Mesin)</option>
+                            <option value="TKRO">TKRO (Otomotif)</option>
+                            <option value="LK">LK (Layanan Kesehatan)</option>
+                            <option value="ULP">ULP (Pariwisata)</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-5">
+                        <span id="badge-respondent-count" class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-xs font-bold border border-indigo-200">
+                            0 Siswa
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Admin Action Buttons -->
+                <div class="flex items-center space-x-2 flex-wrap gap-y-2 w-full md:w-auto justify-end">
+                    <button onclick="openRosterModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span>Kelola Daftar Siswa</span>
+                    </button>
+
+                    <button onclick="generateSample50()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1" title="Generate 50 Data Responden Sampel untuk Pengujian">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Isi 50 Sampel Auto</span>
+                    </button>
+
+                    <button onclick="exportCSV()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>Export CSV</span>
+                    </button>
+
+                    <button onclick="triggerPrint()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>Unduh / Cetak Laporan PDF</span>
+                    </button>
+
+                    <button onclick="resetCurrentClassData()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-medium transition flex items-center space-x-1">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Reset Data Kelas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Sub-Tabs -->
+            <div class="border-b border-slate-200 no-print">
+                <nav class="flex space-x-6">
+                    <button onclick="switchAdminSubTab('matrix')" id="subtab-matrix" class="pb-3 text-xs font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center space-x-2">
+                        <i class="fa-solid fa-table-cells"></i> <span>1. Tabulasi Matriks Pilihan</span>
+                    </button>
+                    <button onclick="switchAdminSubTab('sociogram')" id="subtab-sociogram" class="pb-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-circle-nodes"></i> <span>2. Peta Visual Sosiogram</span>
+                    </button>
+                    <button onclick="switchAdminSubTab('report')" id="subtab-report" class="pb-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-clipboard-check"></i> <span>3. Analisis Status & Rekomendasi BK</span>
+                    </button>
+                </nav>
+            </div>
+
+
+            <!-- SUBTAB 1: TABULATION MATRIX -->
+            <div id="subview-matrix" class="space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Matriks Tabulasi Data Sosiometri</h3>
+                            <p class="text-xs text-slate-500">Angka pada sel menunjukkan tingkat pilihan (1 = Pilihan Utama [3pt], 2 = Pilihan 2 [2pt], 3 = Pilihan 3 [1pt])</p>
+                        </div>
+                    </div>
+
+                    <div id="matrix-container" class="overflow-x-auto min-w-full">
+                        <!-- Matrix Table dynamically rendered here -->
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- SUBTAB 2: INTERACTIVE SOCIOGRAM VISUALIZER -->
+            <div id="subview-sociogram" class="hidden space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800">Peta Jaringan Sosial (Sosiogram Canvas)</h3>
+                            <p class="text-xs text-slate-500">Garis panah menunjukkan arah pilihan. Garis tebal = Pilihan Utama. Lingkaran Bintang (Emas) = Populer.</p>
+                        </div>
+                        <div class="flex items-center space-x-3 text-xs">
+                            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block mr-1"></span> Bintang (Star)</span>
+                            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block mr-1"></span> Biasa</span>
+                            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block mr-1"></span> Terisolir/Rendah</span>
+                            <span class="flex items-center"><span class="w-3 h-3 rounded-full bg-purple-500 inline-block mr-1"></span> Klik/Mutual</span>
+                        </div>
+                    </div>
+
+                    <!-- Canvas container -->
+                    <div class="relative w-full border border-slate-200 rounded-xl bg-slate-900 overflow-hidden shadow-inner" style="height: 550px;">
+                        <canvas id="sociogram-canvas" class="w-full h-full block"></canvas>
+
+                        <!-- Canvas overlay info panel -->
+                        <div id="canvas-node-info" class="absolute bottom-3 left-3 bg-slate-800/90 backdrop-blur border border-slate-700 text-white p-3 rounded-lg text-xs max-w-xs shadow-lg hidden">
+                            <div class="font-bold text-indigo-300" id="info-node-name">Nama Siswa</div>
+                            <div class="text-slate-300 text-[11px] mt-1" id="info-node-details">Detail status...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- SUBTAB 3: BK ANALYSIS & RECOMMENDATIONS -->
+            <div id="subview-report" class="space-y-6">
+
+                <!-- PRINT HEADER ONLY -->
+                <div class="print-only border-b-2 border-slate-900 pb-4 mb-6">
+                    <div class="text-center">
+                        <h2 class="text-xl font-bold uppercase tracking-wider">SMKS PEMUDA 3 KESAMBEN BLITAR</h2>
+                        <h3 class="text-lg font-semibold">LAPORAN HASIL ANALISIS SOSIOMETRI KELAS</h3>
+                        <p class="text-xs text-slate-600" id="print-header-meta">Kelas: - | Konsentrasi Keahlian: - | Tahun Ajaran 2026/2027</p>
+                    </div>
+                </div>
+
+                <!-- Metrics Overview Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-medium">Siswa Terpopuler (Star)</div>
+                        <div id="stat-star-count" class="text-2xl font-extrabold text-amber-500 mt-1">0</div>
+                        <div id="stat-star-names" class="text-[11px] text-slate-600 truncate mt-1">-</div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-medium">Terisolir (Isolated)</div>
+                        <div id="stat-isolated-count" class="text-2xl font-extrabold text-rose-500 mt-1">0</div>
+                        <div id="stat-isolated-names" class="text-[11px] text-slate-600 truncate mt-1">-</div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-medium">Pasangan Saling Pilih</div>
+                        <div id="stat-pair-count" class="text-2xl font-extrabold text-purple-600 mt-1">0 Pasang</div>
+                        <div class="text-[11px] text-slate-500 mt-1">Hubungan Timbal Balik</div>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-medium">Kelompok Eksklusif (Klik)</div>
+                        <div id="stat-clique-count" class="text-2xl font-extrabold text-indigo-600 mt-1">0 Klik</div>
+                        <div class="text-[11px] text-slate-500 mt-1">Geng Tertutup (3-5 Siswa)</div>
+                    </div>
+                </div>
+
+                <!-- Detailed Classification Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200">
+                        <h3 class="text-base font-bold text-slate-800">Rubrik Categorization Status Sosial & Tindakan BK</h3>
+                        <p class="text-xs text-slate-500">Berdasarkan Pembobotan: Pilihan 1 = 3 pt, Pilihan 2 = 2 pt, Pilihan 3 = 1 pt</p>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                                    <th class="p-3 w-12 text-center">No</th>
+                                    <th class="p-3">Nama Siswa</th>
+                                    <th class="p-3 text-center">Skor Total</th>
+                                    <th class="p-3 text-center">Dipilih P1 / P2 / P3</th>
+                                    <th class="p-3">Kategori Status</th>
+                                    <th class="p-3">Rekomendasi Layanan BK</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-status-body" class="divide-y divide-slate-200">
+                                <!-- Status Rows generated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- BK Narrative Assessment & Action Plan -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="text-base font-bold text-slate-800 border-b border-slate-200 pb-2">
+                        <i class="fa-solid fa-user-doctor text-indigo-600 mr-2"></i>Rencana Intervensi Layanan Bimbingan Konseling (BK)
+                    </h3>
+
+                    <div id="bk-action-plan" class="space-y-3 text-xs leading-relaxed text-slate-700">
+                        <!-- Dynamic generated recommendations -->
+                    </div>
+                </div>
+
+                <!-- Signature Footer for Printed PDF -->
+                <div class="print-only pt-12">
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="text-center w-48">
+                            <p>Mengetahui,</p>
+                            <p class="font-bold mt-1">Kepala SMKS Pemuda 3 Kesamben</p>
+                            <div class="h-16"></div>
+                            <p class="font-bold underline">_________________________</p>
+                            <p>NIP. -</p>
+                        </div>
+                        <div class="text-center w-48">
+                            <p id="print-date">Kesamben, 25 Juli 2026</p>
+                            <p class="font-bold mt-1">Guru Bimbingan Konseling (BK)</p>
+                            <div class="h-16"></div>
+                            <p class="font-bold underline">_________________________</p>
+                            <p>NIP. -</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+
+    <!-- MODAL: KELOLA DAFTAR SISWA (ROSTER MODAL) -->
+    <div id="modal-roster" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-5 bg-slate-900 text-white flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold text-base">Kelola Daftar Siswa Responden</h3>
+                    <p class="text-xs text-slate-400" id="modal-class-subtitle">Kelas X - Jurusan TM</p>
+                </div>
+                <button onclick="closeRosterModal()" class="text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 flex-grow overflow-y-auto space-y-4">
+                <!-- Add New Student Input -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex space-x-2">
+                    <input type="text" id="input-new-student" placeholder="Ketik nama siswa baru..." class="flex-grow px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <select id="input-new-gender" class="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs outline-none">
+                        <option value="L">Laki-laki</option>
+                        <option value="P">Perempuan</option>
+                    </select>
+                    <button onclick="addStudentFromModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs transition shadow">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah
+                    </button>
+                </div>
+
+                <!-- Student Roster List -->
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                            <tr>
+                                <th class="p-2.5 w-10 text-center">No</th>
+                                <th class="p-2.5">Nama Siswa</th>
+                                <th class="p-2.5 w-24">L/P</th>
+                                <th class="p-2.5 w-28 text-center">Status Angket</th>
+                                <th class="p-2.5 w-16 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modal-roster-tbody" class="divide-y divide-slate-200">
+                            <!-- Dynamic Student List -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-xs">
+                <span class="text-slate-500" id="roster-total-text">Total: 0 siswa</span>
+                <button onclick="closeRosterModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-medium rounded-lg">
+                    Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // APP STATE & DATABASE
+        const DB_KEY = 'Sosiometri_SMK_Data_v1';
+
+        // Initial Sample Data Generator (50 Students across classes/majors)
+        const DEFAULT_STUDENTS = [
+            // Class X TM (12 Students)
+            { id: '1', name: 'Ahmad Rizky Pratama', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '2', name: 'Bagus Setyawan', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '3', name: 'Chandra Wijaya', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '4', name: 'Dwi Kurniawan', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '5', name: 'Eko Prasetyo', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '6', name: 'Fajar Nugroho', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '7', name: 'Gilang Ramadhan', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '8', name: 'Hendy Saputra', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '9', name: 'Indra Lesmana', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '10', name: 'Joko Susilo', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '11', name: 'Kevin Ardiansyah', grade: 'X', major: 'TM', gender: 'L' },
+            { id: '12', name: 'Lukman Hakim', grade: 'X', major: 'TM', gender: 'L' },
+
+            // Class XI TKRO (13 Students)
+            { id: '13', name: 'Aditya Perkasa', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '14', name: 'Bima Sakti', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '15', name: 'Danang Joyo', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '16', name: 'Farhan Hidayat', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '17', name: 'Genta Buana', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '18', name: 'Hafiz Maulana', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '19', name: 'Irfan Bachdim', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '20', name: 'Julian Alvarez', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '21', name: 'Kiki Fatmala', grade: 'XI', major: 'TKRO', gender: 'P' },
+            { id: '22', name: 'Lutfi Febrian', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '23', name: 'M. Rizqi', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '24', name: 'Naufal Zahran', grade: 'XI', major: 'TKRO', gender: 'L' },
+            { id: '25', name: 'Okta Vian', grade: 'XI', major: 'TKRO', gender: 'L' },
+
+            // Class XII LK (12 Students)
+            { id: '26', name: 'Amanda Putri', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '27', name: 'Bella Saphira', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '28', name: 'Citra Dewi', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '29', name: 'Dina Mariana', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '30', name: 'Elsa Fitriani', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '31', name: 'Fani Rahmawati', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '32', name: 'Gita Gutawa', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '33', name: 'Hany Nuraini', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '34', name: 'Intan Permata', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '35', name: 'Jessica Mila', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '36', name: 'Kartika Sari', grade: 'XII', major: 'LK', gender: 'P' },
+            { id: '37', name: 'Lia Ananta', grade: 'XII', major: 'LK', gender: 'P' },
+
+            // Class X ULP (13 Students)
+            { id: '38', name: 'Anisa Rahma', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '39', name: 'Bunga Citra', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '40', name: 'Cinta Laura', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '41', name: 'Dion Wiyoko', grade: 'X', major: 'ULP', gender: 'L' },
+            { id: '42', name: 'Erika Carlina', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '43', name: 'Febby Rastanty', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '44', name: 'Gading Marten', grade: 'X', major: 'ULP', gender: 'L' },
+            { id: '45', name: 'Hesti Purwadinata', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '46', name: 'Isyana Sarasvati', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '47', name: 'Jefri Nichol', grade: 'X', major: 'ULP', gender: 'L' },
+            { id: '48', name: 'Keisya Levronka', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '49', name: 'Luna Maya', grade: 'X', major: 'ULP', gender: 'P' },
+            { id: '50', name: 'Maudy Ayunda', grade: 'X', major: 'ULP', gender: 'P' }
+        ];
+
+        let state = {
+            students: [],
+            responses: [] // Array of { id, studentId, grade, major, choice1, choice2, choice3, reason, timestamp }
+        };
+
+        // Load data from localStorage
+        function loadData() {
+            const raw = localStorage.getItem(DB_KEY);
+            if (raw) {
+                try {
+                    state = JSON.parse(raw);
+                } catch (e) {
+                    console.error("Failed to parse stored data", e);
+                    initDefaultState();
+                }
+            } else {
+                initDefaultState();
+            }
+        }
+
+        function initDefaultState() {
+            state = {
+                students: [...DEFAULT_STUDENTS],
+                responses: []
+            };
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem(DB_KEY, JSON.stringify(state));
+        }
+
+
+        function switchTab(tab) {
+            const btnStudent = document.getElementById('tab-student');
+            const btnAdmin = document.getElementById('tab-admin');
+            const viewStudent = document.getElementById('view-student');
+            const viewAdmin = document.getElementById('view-admin');
+
+            if (tab === 'student') {
+                btnStudent.className = 'px-4 py-1.5 text-xs font-semibold rounded-lg transition-all bg-indigo-600 text-white shadow';
+                btnAdmin.className = 'px-4 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white';
+                viewStudent.classList.remove('hidden');
+                viewAdmin.classList.add('hidden');
+            } else {
+                btnAdmin.className = 'px-4 py-1.5 text-xs font-semibold rounded-lg transition-all bg-indigo-600 text-white shadow';
+                btnStudent.className = 'px-4 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white';
+                viewAdmin.classList.remove('hidden');
+                viewStudent.classList.add('hidden');
+                renderAdminDashboard();
+            }
+        }
+
+        function switchAdminSubTab(sub) {
+            const tabs = ['matrix', 'sociogram', 'report'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`subtab-${t}`);
+                const view = document.getElementById(`subview-${t}`);
+                if (t === sub) {
+                    btn.className = 'pb-3 text-xs font-bold border-b-2 border-indigo-600 text-indigo-600 flex items-center space-x-2';
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = 'pb-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center space-x-2';
+                    view.classList.add('hidden');
+                }
+            });
+
+            if (sub === 'sociogram') {
+                setTimeout(renderSociogramCanvas, 50);
+            }
+        }
+
+
+        function updateStudentDropdowns() {
+            const grade = document.getElementById('student-grade').value;
+            const major = document.getElementById('student-major').value;
+
+            const selfSelect = document.getElementById('student-self');
+            const c1 = document.getElementById('choice-1');
+            const c2 = document.getElementById('choice-2');
+            const c3 = document.getElementById('choice-3');
+
+            selfSelect.innerHTML = '<option value="">-- Pilih Nama Kamu --</option>';
+            c1.innerHTML = '<option value="">-- Pilih Teman Ke-1 --</option>';
+            c2.innerHTML = '<option value="">-- Pilih Teman Ke-2 --</option>';
+            c3.innerHTML = '<option value="">-- Pilih Teman Ke-3 --</option>';
+
+            if (!grade || !major) return;
+
+            const filteredStudents = state.students.filter(s => s.grade === grade && s.major === major);
+
+            filteredStudents.forEach(s => {
+                const opt = `<option value="${s.id}">${s.name} (${s.gender})</option>`;
+                selfSelect.innerHTML += opt;
+                c1.innerHTML += opt;
+                c2.innerHTML += opt;
+                c3.innerHTML += opt;
+            });
+        }
+
+        function submitAngket(e) {
+            e.preventDefault();
+            const grade = document.getElementById('student-grade').value;
+            const major = document.getElementById('student-major').value;
+            const selfId = document.getElementById('student-self').value;
+            const c1 = document.getElementById('choice-1').value;
+            const c2 = document.getElementById('choice-2').value;
+            const c3 = document.getElementById('choice-3').value;
+            const reason = document.getElementById('choice-reason').value;
+
+            if (selfId === c1 || selfId === c2 || selfId === c3) {
+                alert("Kamu tidak boleh memilih diri kamu sendiri!");
+                return;
+            }
+
+            if (c1 === c2 || c1 === c3 || c2 === c3) {
+                alert("Pilihan 1, 2, dan 3 harus orang yang berbeda!");
+                return;
+            }
+
+            // Remove existing response if any
+            state.responses = state.responses.filter(r => !(r.studentId === selfId && r.grade === grade && r.major === major));
+
+            state.responses.push({
+                id: 'resp_' + Date.now(),
+                studentId: selfId,
+                grade: grade,
+                major: major,
+                choice1: c1,
+                choice2: c2,
+                choice3: c3,
+                reason: reason,
+                timestamp: new Date().toISOString()
+            });
+
+            saveData();
+
+            alert("Terima kasih! Angket sosiometri kamu telah berhasil disimpan.");
+            document.getElementById('form-sosiometri').reset();
+            updateStudentDropdowns();
+        }
+
+
+        function getActiveFilteredStudents() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+            return state.students.filter(s => s.grade === grade && s.major === major);
+        }
+
+        function getActiveFilteredResponses() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+            return state.responses.filter(r => r.grade === grade && r.major === major);
+        }
+
+        function calculateSociometryStats() {
+            const students = getActiveFilteredStudents();
+            const responses = getActiveFilteredResponses();
+
+            const statsMap = {};
+            students.forEach(s => {
+                statsMap[s.id] = {
+                    student: s,
+                    p1Count: 0,
+                    p2Count: 0,
+                    p3Count: 0,
+                    score: 0,
+                    chosenBy: [], // array of studentIds
+                    chooses: [],  // array of studentIds [p1, p2, p3]
+                    status: 'Biasa'
+                };
+            });
+
+            responses.forEach(r => {
+                if (statsMap[r.studentId]) {
+                    statsMap[r.studentId].chooses = [r.choice1, r.choice2, r.choice3].filter(Boolean);
+                }
+
+                if (r.choice1 && statsMap[r.choice1]) {
+                    statsMap[r.choice1].p1Count += 1;
+                    statsMap[r.choice1].score += 3;
+                    statsMap[r.choice1].chosenBy.push(r.studentId);
+                }
+                if (r.choice2 && statsMap[r.choice2]) {
+                    statsMap[r.choice2].p2Count += 1;
+                    statsMap[r.choice2].score += 2;
+                    statsMap[r.choice2].chosenBy.push(r.studentId);
+                }
+                if (r.choice3 && statsMap[r.choice3]) {
+                    statsMap[r.choice3].p3Count += 1;
+                    statsMap[r.choice3].score += 1;
+                    statsMap[r.choice3].chosenBy.push(r.studentId);
+                }
+            });
+
+            // Total maximum possible score or high percentile benchmark
+            const studentList = Object.values(statsMap);
+            const totalStudents = studentList.length;
+            const scores = studentList.map(s => s.score);
+            const maxScore = Math.max(...scores, 1);
+
+            // Classify social statuses based on PDF rubric
+            const stars = [];
+            const isolated = [];
+            const pairs = [];
+            const cliques = [];
+
+            // Detect Pairs (Mutual Choice)
+            const pairSet = new Set();
+
+            studentList.forEach(item => {
+                // Star threshold (> 20% of max choices or top score)
+                if (item.score >= maxScore * 0.7 && item.score > 3) {
+                    item.status = 'Bintang (Star)';
+                    stars.push(item);
+                } else if (item.score === 0) {
+                    item.status = 'Terisolir (Isolated)';
+                    isolated.push(item);
+                } else if (item.score <= 2 && item.chosenBy.length <= 1) {
+                    item.status = 'Ditolak/Rendah';
+                }
+
+                // Check mutual pair (A chose B AND B chose A)
+                item.chooses.forEach(chosenId => {
+                    if (statsMap[chosenId] && statsMap[chosenId].chooses.includes(item.student.id)) {
+                        const pairKey = [item.student.id, chosenId].sort().join('-');
+                        if (!pairSet.has(pairKey)) {
+                            pairSet.add(pairKey);
+                            pairs.push([item.student.id, chosenId]);
+                        }
+                    }
+                });
+            });
+
+            return {
+                statsMap,
+                studentList,
+                stars,
+                isolated,
+                pairs,
+                totalStudents,
+                totalResponses: responses.length
+            };
+        }
+
+
+        function renderAdminDashboard() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+
+            document.getElementById('print-header-meta').innerText = `Kelas: ${grade} | Konsentrasi Keahlian: ${major} | Tahun Ajaran 2026/2027`;
+
+            const calc = calculateSociometryStats();
+            document.getElementById('badge-respondent-count').innerText = `${calc.totalResponses} / ${calc.totalStudents} Responden Mengisi`;
+
+            renderMatrixTable(calc);
+            renderReportView(calc);
+            renderSociogramCanvas();
+        }
+
+        function renderMatrixTable(calc) {
+            const container = document.getElementById('matrix-container');
+            const { studentList, statsMap } = calc;
+
+            if (studentList.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-slate-400">Belum ada data siswa di kelas & jurusan ini. Klik "Kelola Daftar Siswa" atau "Isi 50 Sampel Auto".</div>';
+                return;
+            }
+
+            let html = `
+                <table class="w-full text-center text-xs border-collapse border border-slate-200">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700">
+                            <th class="border border-slate-200 p-2 text-left min-w-[150px]">Pemilih \\ Dipilih</th>
+            `;
+
+            // Column Headers (Chosen students)
+            studentList.forEach((s, idx) => {
+                html += `<th class="border border-slate-200 p-1.5 w-8 font-semibold" title="${s.student.name}">${idx + 1}</th>`;
+            });
+
+            html += `
+                            <th class="border border-slate-200 p-2 bg-indigo-50 text-indigo-800 font-bold">P1 (3)</th>
+                            <th class="border border-slate-200 p-2 bg-indigo-50 text-indigo-800 font-bold">P2 (2)</th>
+                            <th class="border border-slate-200 p-2 bg-indigo-50 text-indigo-800 font-bold">P3 (1)</th>
+                            <th class="border border-slate-200 p-2 bg-indigo-100 text-indigo-900 font-bold">Total Skor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            // Table Rows (Chooser)
+            studentList.forEach((rowStudent, rowIdx) => {
+                html += `<tr class="hover:bg-slate-50">`;
+                html += `<td class="border border-slate-200 p-2 text-left font-medium text-slate-800 whitespace-nowrap">${rowIdx + 1}. ${rowStudent.student.name}</td>`;
+
+                studentList.forEach(colStudent => {
+                    if (rowStudent.student.id === colStudent.student.id) {
+                        html += `<td class="border border-slate-200 bg-slate-200 text-slate-400 font-bold">-</td>`;
+                    } else {
+                        const chooses = rowStudent.chooses;
+                        if (chooses[0] === colStudent.student.id) {
+                            html += `<td class="border border-slate-200 bg-indigo-600 text-white font-bold">1</td>`;
+                        } else if (chooses[1] === colStudent.student.id) {
+                            html += `<td class="border border-slate-200 bg-indigo-400 text-white font-bold">2</td>`;
+                        } else if (chooses[2] === colStudent.student.id) {
+                            html += `<td class="border border-slate-200 bg-indigo-200 text-indigo-900 font-bold">3</td>`;
+                        } else {
+                            html += `<td class="border border-slate-200 text-slate-300">.</td>`;
+                        }
+                    }
+                });
+
+                html += `
+                    <td class="border border-slate-200 p-1.5 font-bold">${rowStudent.chooses[0] ? '1' : '0'}</td>
+                    <td class="border border-slate-200 p-1.5 font-bold">${rowStudent.chooses[1] ? '1' : '0'}</td>
+                    <td class="border border-slate-200 p-1.5 font-bold">${rowStudent.chooses[2] ? '1' : '0'}</td>
+                    <td class="border border-slate-200 p-1.5 font-bold text-indigo-600">${rowStudent.score}</td>
+                </tr>`;
+            });
+
+            // Summary Bottom Row
+            html += `
+                <tr class="bg-indigo-50 font-bold text-slate-800">
+                    <td class="border border-slate-200 p-2 text-left">Frekuensi Dipilih (N)</td>
+            `;
+
+            studentList.forEach(s => {
+                const totalChosen = s.p1Count + s.p2Count + s.p3Count;
+                html += `<td class="border border-slate-200 p-1.5">${totalChosen}</td>`;
+            });
+
+            html += `<td colspan="4" class="border border-slate-200 p-2 text-center text-indigo-700">Skor Total Per Siswa</td></tr>`;
+            html += `</tbody></table>`;
+
+            container.innerHTML = html;
+        }
+
+
+        let nodesPositions = [];
+
+        function renderSociogramCanvas() {
+            const canvas = document.getElementById('sociogram-canvas');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+
+            canvas.width = rect.width || 800;
+            canvas.height = rect.height || 550;
+
+            const calc = calculateSociometryStats();
+            const { studentList, statsMap } = calc;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (studentList.length === 0) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '14px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('Tidak ada siswa untuk ditampilkan', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+
+            // Calculate circle layout positions
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) - 80;
+
+            nodesPositions = studentList.map((s, index) => {
+                const angle = (index / studentList.length) * 2 * Math.PI - Math.PI / 2;
+                return {
+                    id: s.student.id,
+                    name: s.student.name,
+                    score: s.score,
+                    status: s.status,
+                    gender: s.student.gender,
+                    x: centerX + radius * Math.cos(angle),
+                    y: centerY + radius * Math.sin(angle),
+                    nodeRadius: Math.max(16, Math.min(28, 16 + s.score * 1.5))
+                };
+            });
+
+            const nodePosMap = {};
+            nodesPositions.forEach(n => nodePosMap[n.id] = n);
+
+            // Draw Arrows / Edges (Choices)
+            studentList.forEach(s => {
+                const sourceNode = nodePosMap[s.student.id];
+                if (!sourceNode) return;
+
+                s.chooses.forEach((targetId, idx) => {
+                    const targetNode = nodePosMap[targetId];
+                    if (!targetNode) return;
+
+                    // Thickness & Color based on Choice level
+                    let strokeColor = '#414554';
+                    let lineWidth = 1;
+                    if (idx === 0) { strokeColor = '#818cf8'; lineWidth = 2.5; }
+                    else if (idx === 1) { strokeColor = '#6366f1'; lineWidth = 1.8; }
+                    else if (idx === 2) { strokeColor = '#475569'; lineWidth = 1; }
+
+                    // Draw Line with Arrow
+                    drawArrow(ctx, sourceNode.x, sourceNode.y, targetNode.x, targetNode.y, targetNode.nodeRadius, strokeColor, lineWidth);
+                });
+            });
+
+            // Draw Nodes
+            nodesPositions.forEach(n => {
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.nodeRadius, 0, 2 * Math.PI);
+
+                // Fill color based on status
+                if (n.status.includes('Bintang')) {
+                    ctx.fillStyle = '#f59e0b'; // Amber Gold
+                } else if (n.status.includes('Terisolir')) {
+                    ctx.fillStyle = '#f43f5e'; // Rose Red
+                } else {
+                    ctx.fillStyle = n.gender === 'P' ? '#ec4899' : '#3b82f6';
+                }
+                ctx.fill();
+
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#0f172a';
+                ctx.stroke();
+
+                // Draw Label
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 10px Inter';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Display Short Initial/Name
+                const firstName = n.name.split(' ')[0];
+                ctx.fillText(firstName.substring(0, 7), n.x, n.y);
+
+                // Draw Score Badge
+                ctx.beginPath();
+                ctx.arc(n.x + n.nodeRadius - 4, n.y - n.nodeRadius + 4, 9, 0, 2 * Math.PI);
+                ctx.fillStyle = '#1e293b';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = '#facc15';
+                ctx.font = 'bold 9px Inter';
+                ctx.fillText(n.score, n.x + n.nodeRadius - 4, n.y - n.nodeRadius + 4);
+            });
+        }
+
+        function drawArrow(ctx, fromX, fromY, toX, toY, targetRadius, color, width) {
+            const headlen = 10;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const angle = Math.atan2(dy, dx);
+
+            // Calculate start and end offset to avoid overlapping node center
+            const startX = fromX + 15 * Math.cos(angle);
+            const startY = fromY + 15 * Math.sin(angle);
+            const endX = toX - (targetRadius + 3) * Math.cos(angle);
+            const endY = toY - (targetRadius + 3) * Math.sin(angle);
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+
+            // Arrow tip
+            ctx.beginPath();
+            ctx.moveTo(endX, endY);
+            ctx.lineTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(endX - headlen * Math.cos(angle + Math.PI / 6), endY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+
+
+        function renderReportView(calc) {
+            const { studentList, stars, isolated, pairs, statsMap } = calc;
+
+            document.getElementById('stat-star-count').innerText = stars.length;
+            document.getElementById('stat-star-names').innerText = stars.map(s => s.student.name).join(', ') || '-';
+
+            document.getElementById('stat-isolated-count').innerText = isolated.length;
+            document.getElementById('stat-isolated-names').innerText = isolated.map(s => s.student.name).join(', ') || 'Nihil';
+
+            document.getElementById('stat-pair-count').innerText = `${pairs.length} Pasang`;
+
+            // Status Table Body
+            const tbody = document.getElementById('table-status-body');
+            tbody.innerHTML = '';
+
+            if (studentList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400">Tidak ada data.</td></tr>';
+                return;
+            }
+
+            studentList.sort((a, b) => b.score - a.score).forEach((item, idx) => {
+                let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">Biasa</span>`;
+                let recommendation = `Diikutsertakan secara acak dalam dinamika kelompok kelas.`;
+
+                if (item.status.includes('Bintang')) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">⭐ Bintang (Star)</span>`;
+                    recommendation = `Diberikan kepercayaan sebagai Ketua Kelompok Praktik SMK, Tutor Sebaya (Peer Tutor), atau Pemimpin Proyek Kelompok.`;
+                } else if (item.status.includes('Terisolir')) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">⚠️ Terisolir (Isolated)</span>`;
+                    recommendation = `<strong class="text-rose-700">Layanan Konseling Individual.</strong> Cek aspek rasa percaya diri, kebersihan diri, keterampilan sosial, atau potensi korban perundungan (bullying).`;
+                } else if (item.status.includes('Ditolak')) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">Ditolak / Kurang Disukai</span>`;
+                    recommendation = `Layanan Bimbingan Kelompok & Pemahaman Diri. Tingkatkan keterampilan komunikasi inter-personal dan kerja sama tim.`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 text-center font-medium">${idx + 1}</td>
+                        <td class="p-3 font-semibold text-slate-800">${item.student.name} <span class="text-slate-400 font-normal">(${item.student.gender})</span></td>
+                        <td class="p-3 text-center font-bold text-indigo-600">${item.score}</td>
+                        <td class="p-3 text-center text-slate-600">${item.p1Count} / ${item.p2Count} / ${item.p3Count}</td>
+                        <td class="p-3">${statusBadge}</td>
+                        <td class="p-3 text-slate-600 leading-relaxed">${recommendation}</td>
+                    </tr>
+                `;
+            });
+
+            // Action Plan Narrative
+            const planBox = document.getElementById('bk-action-plan');
+            planBox.innerHTML = `
+                <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+                    <strong class="text-indigo-900"><i class="fa-solid fa-bullseye mr-1"></i> Rekomendasi Penataan Kelompok Praktik Bengkel / Lab SMK:</strong>
+                    <ul class="list-disc list-inside mt-1 space-y-1 text-slate-700">
+                        <li>Sebarkan siswa kategori <strong>Bintang (${stars.map(s => s.student.name).join(', ') || 'Nihil'})</strong> ke kelompok yang berbeda sebagai Pemimpin / Peer Tutor.</li>
+                        <li>Gabungkan siswa <strong>Terisolir (${isolated.map(s => s.student.name).join(', ') || 'Nihil'})</strong> ke dalam kelompok yang dipimpin oleh siswa Bintang yang memiliki kepribadian paling pengayom.</li>
+                        <li>Hindari menyatukan siswa dalam kategori <strong>Klik / Geng Tertutup</strong> dalam satu kelompok agar interaksi sosial kelas lebih terbuka dan inklusif.</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+
+        function openRosterModal() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+
+            document.getElementById('modal-class-subtitle').innerText = `Kelas ${grade} - Jurusan ${major}`;
+            renderRosterModalTable();
+            document.getElementById('modal-roster').classList.remove('hidden');
+        }
+
+        function closeRosterModal() {
+            document.getElementById('modal-roster').classList.add('hidden');
+            renderAdminDashboard();
+            updateStudentDropdowns();
+        }
+
+        function renderRosterModalTable() {
+            const students = getActiveFilteredStudents();
+            const responses = getActiveFilteredResponses();
+            const tbody = document.getElementById('modal-roster-tbody');
+
+            tbody.innerHTML = '';
+
+            students.forEach((s, idx) => {
+                const hasFilled = responses.some(r => r.studentId === s.id);
+                const statusBadge = hasFilled
+                    ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold"><i class="fa-solid fa-check mr-1"></i>Sudah</span>`
+                    : `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">Belum</span>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2.5 text-center font-medium">${idx + 1}</td>
+                        <td class="p-2.5 font-medium text-slate-800">${s.name}</td>
+                        <td class="p-2.5">${s.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</td>
+                        <td class="p-2.5 text-center">${statusBadge}</td>
+                        <td class="p-2.5 text-center">
+                            <button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:text-red-700 p-1" title="Hapus Responden">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('roster-total-text').innerText = `Total: ${students.length} siswa`;
+        }
+
+        function addStudentFromModal() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+            const nameInput = document.getElementById('input-new-student');
+            const genderSelect = document.getElementById('input-new-gender');
+
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            state.students.push({
+                id: 'std_' + Date.now(),
+                name: name,
+                grade: grade,
+                major: major,
+                gender: genderSelect.value
+            });
+
+            saveData();
+            nameInput.value = '';
+            renderRosterModalTable();
+        }
+
+        function deleteStudent(studentId) {
+            if (confirm("Apakah Anda yakin ingin menghapus siswa ini? Data tanggapan angket siswa ini juga akan terhapus.")) {
+                state.students = state.students.filter(s => s.id !== studentId);
+                state.responses = state.responses.filter(r => r.studentId !== studentId && r.choice1 !== studentId && r.choice2 !== studentId && r.choice3 !== studentId);
+                saveData();
+                renderRosterModalTable();
+            }
+        }
+
+
+        function generateSample50() {
+            if (confirm("Ini akan menambahkan 50 siswa sampel beserta jawaban sosiometri realistis untuk Kelas X TM, XI TKRO, XII LK, dan X ULP. Lanjutkan?")) {
+                state.students = [...DEFAULT_STUDENTS];
+                state.responses = [];
+
+                // Generate realistic simulated choices for each student
+                const groupGrades = ['X', 'XI', 'XII', 'X'];
+                const groupMajors = ['TM', 'TKRO', 'LK', 'ULP'];
+
+                for (let i = 0; i < groupGrades.length; i++) {
+                    const g = groupGrades[i];
+                    const m = groupMajors[i];
+                    const classStudents = state.students.filter(s => s.grade === g && s.major === m);
+
+                    if (classStudents.length < 4) continue;
+
+                    // Choose a star student
+                    const starStudent = classStudents[0];
+
+                    classStudents.forEach((student, idx) => {
+                        // Pick 3 choices excluding self
+                        const peers = classStudents.filter(p => p.id !== student.id);
+
+                        let c1 = starStudent.id;
+                        if (student.id === starStudent.id) {
+                            c1 = peers[0].id;
+                        }
+
+                        let available = peers.filter(p => p.id !== c1);
+                        let c2 = available[Math.floor(Math.random() * available.length)].id;
+                        available = available.filter(p => p.id !== c2);
+                        let c3 = available[Math.floor(Math.random() * available.length)].id;
+
+                        state.responses.push({
+                            id: 'resp_gen_' + student.id,
+                            studentId: student.id,
+                            grade: g,
+                            major: m,
+                            choice1: c1,
+                            choice2: c2,
+                            choice3: c3,
+                            reason: 'Rekan kerja praktik yang terampil dan dapat diandalkan.',
+                            timestamp: new Date().toISOString()
+                        });
+                    });
+                }
+
+                saveData();
+                renderAdminDashboard();
+                updateStudentDropdowns();
+                alert("50 Sampel Responden dan Angket Berhasil Dibuat!");
+            }
+        }
+
+        function resetCurrentClassData() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+
+            if (confirm(`Apakah Anda yakin ingin menghapus SELURUH data sosiometri untuk Kelas ${grade} ${major}?`)) {
+                state.responses = state.responses.filter(r => !(r.grade === grade && r.major === major));
+                saveData();
+                renderAdminDashboard();
+                alert("Data sosiometri kelas terpilih berhasil di-reset.");
+            }
+        }
+
+        function exportCSV() {
+            const calc = calculateSociometryStats();
+            const { studentList } = calc;
+
+            if (studentList.length === 0) {
+                alert("Tidak ada data untuk diexport!");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "No,Nama Siswa,Gender,Kelas,Jurusan,Pilihan 1,Pilihan 2,Pilihan 3,Total Skor,Status Sosial\n";
+
+            studentList.forEach((s, idx) => {
+                const c1Name = state.students.find(x => x.id === s.chooses[0])?.name || '-';
+                const c2Name = state.students.find(x => x.id === s.chooses[1])?.name || '-';
+                const c3Name = state.students.find(x => x.id === s.chooses[2])?.name || '-';
+
+                csvContent += `${idx + 1},"${s.student.name}",${s.student.gender},${s.student.grade},${s.student.major},"${c1Name}","${c2Name}","${c3Name}",${s.score},"${s.status}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Sosiometri_${document.getElementById('admin-filter-grade').value}_${document.getElementById('admin-filter-major').value}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function triggerPrint() {
+            switchAdminSubTab('report');
+            setTimeout(() => {
+                window.print();
+            }, 200);
+        }
+
+        // Initialize App on Page Load
+        window.onload = function () {
+            loadData();
+            updateStudentDropdowns();
+
+            // Window Resize Handler for Sociogram Canvas
+            window.addEventListener('resize', () => {
+                renderSociogramCanvas();
+            });
+        };
+    </script>
+</body>
+</html>
