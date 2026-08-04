@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS / XLSX CDN for Excel import/export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -32,9 +34,14 @@
         .print-only { display: none; }
         .node-hover { cursor: pointer; transition: transform 0.2s, filter 0.2s; }
         .node-hover:hover { transform: scale(1.15); filter: drop-shadow(0px 4px 8px rgba(0,0,0,0.3)); }
+        /* Drag and drop visual highlight */
+        .drag-over { border-color: #4f46e5 !important; background-color: #e0e7ff !important; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col relative">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
     <!-- Header -->
     <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
@@ -163,7 +170,6 @@
             </form>
         </section>
 
-
         <!-- GURU BK ADMIN DASHBOARD TAB -->
         <section id="view-admin" class="hidden space-y-6">
 
@@ -198,9 +204,9 @@
 
                 <!-- Admin Action Buttons -->
                 <div class="flex items-center space-x-2 flex-wrap gap-y-2 w-full md:w-auto justify-end">
-                    <button onclick="openRosterModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1">
-                        <i class="fa-solid fa-users-gear"></i>
-                        <span>Kelola Daftar Siswa</span>
+                    <button onclick="openRosterModal()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1.5">
+                        <i class="fa-solid fa-file-excel text-sm"></i>
+                        <span>Kelola & Import Excel Siswa</span>
                     </button>
 
                     <button onclick="generateSample50()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium transition shadow flex items-center space-x-1" title="Generate 50 Data Responden Sampel untuk Pengujian">
@@ -240,7 +246,6 @@
                 </nav>
             </div>
 
-
             <!-- SUBTAB 1: TABULATION MATRIX -->
             <div id="subview-matrix" class="space-y-4">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
@@ -256,7 +261,6 @@
                     </div>
                 </div>
             </div>
-
 
             <!-- SUBTAB 2: INTERACTIVE SOCIOGRAM VISUALIZER -->
             <div id="subview-sociogram" class="hidden space-y-4">
@@ -286,7 +290,6 @@
                     </div>
                 </div>
             </div>
-
 
             <!-- SUBTAB 3: BK ANALYSIS & RECOMMENDATIONS -->
             <div id="subview-report" class="space-y-6">
@@ -389,52 +392,139 @@
         </section>
     </main>
 
-
-    <!-- MODAL: KELOLA DAFTAR SISWA (ROSTER MODAL) -->
+    <!-- MODAL: KELOLA DAFTAR SISWA (ROSTER & EXCEL IMPORT MODAL) -->
     <div id="modal-roster" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
             <div class="p-5 bg-slate-900 text-white flex justify-between items-center">
-                <div>
-                    <h3 class="font-bold text-base">Kelola Daftar Siswa Responden</h3>
-                    <p class="text-xs text-slate-400" id="modal-class-subtitle">Kelas X - Jurusan TM</p>
+                <div class="flex items-center space-x-3">
+                    <div class="bg-emerald-600 p-2 rounded-lg">
+                        <i class="fa-solid fa-file-excel text-lg text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base">Kelola & Upload Data Siswa</h3>
+                        <p class="text-xs text-slate-400" id="modal-class-subtitle">Kelas X - Jurusan TM</p>
+                    </div>
                 </div>
                 <button onclick="closeRosterModal()" class="text-slate-400 hover:text-white text-lg">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="p-5 flex-grow overflow-y-auto space-y-4">
-                <!-- Add New Student Input -->
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex space-x-2">
-                    <input type="text" id="input-new-student" placeholder="Ketik nama siswa baru..." class="flex-grow px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
-                    <select id="input-new-gender" class="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs outline-none">
-                        <option value="L">Laki-laki</option>
-                        <option value="P">Perempuan</option>
-                    </select>
-                    <button onclick="addStudentFromModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs transition shadow">
-                        <i class="fa-solid fa-plus mr-1"></i> Tambah
-                    </button>
-                </div>
-
-                <!-- Student Roster List -->
-                <div class="border border-slate-200 rounded-xl overflow-hidden">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
-                            <tr>
-                                <th class="p-2.5 w-10 text-center">No</th>
-                                <th class="p-2.5">Nama Siswa</th>
-                                <th class="p-2.5 w-24">L/P</th>
-                                <th class="p-2.5 w-28 text-center">Status Angket</th>
-                                <th class="p-2.5 w-16 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modal-roster-tbody" class="divide-y divide-slate-200">
-                            <!-- Dynamic Student List -->
-                        </tbody>
-                    </table>
-                </div>
+            <!-- Modal Sub Navigation Tabs -->
+            <div class="bg-slate-100 border-b border-slate-200 px-5 pt-2 flex space-x-4 text-xs font-semibold">
+                <button onclick="switchRosterSubTab('upload')" id="roster-tab-upload" class="pb-2.5 border-b-2 border-emerald-600 text-emerald-700 flex items-center space-x-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Upload Excel / CSV</span>
+                </button>
+                <button onclick="switchRosterSubTab('manual')" id="roster-tab-manual" class="pb-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center space-x-1.5">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Input Manual & Daftar Siswa</span>
+                </button>
             </div>
 
+            <div class="p-5 flex-grow overflow-y-auto space-y-4">
+                
+                <!-- SECTION 1: UPLOAD EXCEL FILE -->
+                <div id="roster-view-upload" class="space-y-4">
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex justify-between items-center text-xs flex-wrap gap-2">
+                        <div class="flex items-center space-x-3 text-indigo-900">
+                            <i class="fa-solid fa-circle-info text-indigo-600 text-lg"></i>
+                            <div>
+                                <span class="font-semibold block">Format Kolom Excel yang Didukung:</span>
+                                <span class="text-slate-600">Nama Siswa | Jenis Kelamin (L/P) | Kelas (Opsional) | Jurusan (Opsional)</span>
+                            </div>
+                        </div>
+                        <button onclick="downloadExcelTemplate()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg shadow-sm transition flex items-center space-x-1">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Unduh Template Excel</span>
+                        </button>
+                    </div>
+
+                    <!-- Drag and Drop Dropzone -->
+                    <div id="drop-zone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event)"
+                         class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/50 transition-all rounded-2xl p-8 text-center cursor-pointer group relative">
+                        <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" onchange="handleFileSelect(event)" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                        
+                        <div class="flex flex-col items-center justify-center space-y-2 pointer-events-none">
+                            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-file-excel text-2xl"></i>
+                            </div>
+                            <p class="text-xs font-semibold text-slate-700">
+                                Drag & Drop file Excel di sini, atau <span class="text-emerald-600 underline">Pilih File dari Komputer</span>
+                            </p>
+                            <p class="text-[11px] text-slate-400">Mendukung format .XLSX, .XLS, dan .CSV</p>
+                        </div>
+                    </div>
+
+                    <!-- Preview Container after reading file -->
+                    <div id="excel-preview-container" class="hidden space-y-3 pt-2">
+                        <div class="flex justify-between items-center">
+                            <h4 class="text-xs font-bold text-slate-800 flex items-center space-x-2">
+                                <i class="fa-solid fa-list-check text-emerald-600"></i>
+                                <span>Pratinjau Data Terbaca (<span id="preview-count">0</span> Siswa)</span>
+                            </h4>
+                            <button onclick="confirmImportExcel()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow transition">
+                                <i class="fa-solid fa-check-circle mr-1"></i> Impor Sekarang Ke Kelas Ini
+                            </button>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-100 text-slate-700 font-semibold sticky top-0 border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-2 w-10 text-center">No</th>
+                                        <th class="p-2">Nama Siswa</th>
+                                        <th class="p-2 w-24">Gender</th>
+                                        <th class="p-2 w-20">Kelas</th>
+                                        <th class="p-2 w-20">Jurusan</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="excel-preview-tbody" class="divide-y divide-slate-200 bg-white">
+                                    <!-- Preview Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- SECTION 2: MANUAL ENTRY & EXISTING ROSTER TABLE -->
+                <div id="roster-view-manual" class="hidden space-y-4">
+                    <!-- Add New Student Input -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex space-x-2">
+                        <input type="text" id="input-new-student" placeholder="Ketik nama siswa baru..." class="flex-grow px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <select id="input-new-gender" class="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs outline-none">
+                            <option value="L">Laki-laki</option>
+                            <option value="P">Perempuan</option>
+                        </select>
+                        <button onclick="addStudentFromModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs transition shadow">
+                            <i class="fa-solid fa-plus mr-1"></i> Tambah
+                        </button>
+                    </div>
+
+                    <!-- Student Roster List Table -->
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-2.5 w-10 text-center">No</th>
+                                    <th class="p-2.5">Nama Siswa</th>
+                                    <th class="p-2.5 w-24">L/P</th>
+                                    <th class="p-2.5 w-28 text-center">Status Angket</th>
+                                    <th class="p-2.5 w-16 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modal-roster-tbody" class="divide-y divide-slate-200">
+                                <!-- Dynamic Student List -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-xs">
                 <span class="text-slate-500" id="roster-total-text">Total: 0 siswa</span>
                 <button onclick="closeRosterModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-medium rounded-lg">
@@ -450,7 +540,7 @@
         // APP STATE & DATABASE
         const DB_KEY = 'Sosiometri_SMK_Data_v1';
 
-        // Initial Sample Data Generator (50 Students across classes/majors)
+        // Initial Sample Data Generator
         const DEFAULT_STUDENTS = [
             // Class X TM (12 Students)
             { id: '1', name: 'Ahmad Rizky Pratama', grade: 'X', major: 'TM', gender: 'L' },
@@ -516,6 +606,8 @@
             responses: [] // Array of { id, studentId, grade, major, choice1, choice2, choice3, reason, timestamp }
         };
 
+        let parsedExcelData = []; // Temporary storage for parsed Excel rows
+
         // Load data from localStorage
         function loadData() {
             const raw = localStorage.getItem(DB_KEY);
@@ -541,6 +633,216 @@
 
         function saveData() {
             localStorage.setItem(DB_KEY, JSON.stringify(state));
+        }
+
+        // Toast Notification System (replaces native alert)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            let bgBg = 'bg-slate-800 text-white';
+            let icon = 'fa-info-circle text-blue-400';
+
+            if (type === 'success') {
+                bgBg = 'bg-emerald-900 text-emerald-50 border border-emerald-700';
+                icon = 'fa-circle-check text-emerald-400';
+            } else if (type === 'error' || type === 'warning') {
+                bgBg = 'bg-rose-900 text-rose-50 border border-rose-700';
+                icon = 'fa-triangle-exclamation text-rose-400';
+            }
+
+            toast.className = `p-3 rounded-xl shadow-xl flex items-center space-x-3 text-xs max-w-sm transition-all transform translate-y-2 opacity-0 pointer-events-auto ${bgBg}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // EXCEL IMPORT LOGIC
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.remove('drag-over');
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('drop-zone').classList.remove('drag-over');
+            
+            const files = e.dataTransfer.files;
+            if (files && files.length > 0) {
+                processExcelFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                processExcelFile(files[0]);
+            }
+        }
+
+        function processExcelFile(file) {
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rawJson = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+                    if (rawJson.length === 0) {
+                        showToast("File Excel kosong atau format tidak sesuai!", "warning");
+                        return;
+                    }
+
+                    // Flexible Column Mapping Strategy
+                    const activeGrade = document.getElementById('admin-filter-grade').value;
+                    const activeMajor = document.getElementById('admin-filter-major').value;
+
+                    parsedExcelData = rawJson.map((row, idx) => {
+                        // Find keys matching common header aliases
+                        const keys = Object.keys(row);
+                        const findVal = (patterns) => {
+                            const key = keys.find(k => patterns.some(p => k.toLowerCase().includes(p)));
+                            return key ? String(row[key]).trim() : '';
+                        };
+
+                        let name = findVal(['nama', 'student', 'siswa']);
+                        let genderRaw = findVal(['gender', 'jenis kelamin', 'jk', 'l/p', 'sex']);
+                        let grade = findVal(['kelas', 'grade', 'tingkat']) || activeGrade;
+                        let major = findVal(['jurusan', 'major', 'prodi']) || activeMajor;
+
+                        // Normalize Gender
+                        let gender = 'L';
+                        if (genderRaw.toUpperCase().startsWith('P') || genderRaw.toLowerCase().includes('perempuan') || genderRaw.toLowerCase().includes('wanita')) {
+                            gender = 'P';
+                        }
+
+                        return {
+                            name: name || `Siswa Tanpa Nama ${idx + 1}`,
+                            gender: gender,
+                            grade: grade.toUpperCase(),
+                            major: major.toUpperCase()
+                        };
+                    }).filter(s => s.name && s.name !== '');
+
+                    if (parsedExcelData.length === 0) {
+                        showToast("Tidak dapat menemukan data nama siswa dalam file Excel!", "warning");
+                        return;
+                    }
+
+                    renderExcelPreview(parsedExcelData);
+                    showToast(`Berhasil membaca ${parsedExcelData.length} data siswa dari Excel!`, "success");
+
+                } catch (err) {
+                    console.error("Excel Parse Error:", err);
+                    showToast("Gagal membaca file Excel. Pastikan file valid!", "error");
+                }
+            };
+
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderExcelPreview(dataList) {
+            const previewContainer = document.getElementById('excel-preview-container');
+            const tbody = document.getElementById('excel-preview-tbody');
+            const countEl = document.getElementById('preview-count');
+
+            countEl.innerText = dataList.length;
+            tbody.innerHTML = '';
+
+            dataList.forEach((item, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2 text-center font-medium text-slate-500">${idx + 1}</td>
+                        <td class="p-2 font-semibold text-slate-800">${item.name}</td>
+                        <td class="p-2">${item.gender === 'L' ? 'Laki-laki (L)' : 'Perempuan (P)'}</td>
+                        <td class="p-2 font-mono">${item.grade}</td>
+                        <td class="p-2 font-mono">${item.major}</td>
+                    </tr>
+                `;
+            });
+
+            previewContainer.classList.remove('hidden');
+        }
+
+        function confirmImportExcel() {
+            if (parsedExcelData.length === 0) {
+                showToast("Tidak ada data untuk diimpor!", "warning");
+                return;
+            }
+
+            const activeGrade = document.getElementById('admin-filter-grade').value;
+            const activeMajor = document.getElementById('admin-filter-major').value;
+
+            let addedCount = 0;
+
+            parsedExcelData.forEach(item => {
+                // Check duplicate in same class/major
+                const exists = state.students.some(s => 
+                    s.name.toLowerCase() === item.name.toLowerCase() && 
+                    s.grade === (item.grade || activeGrade) && 
+                    s.major === (item.major || activeMajor)
+                );
+
+                if (!exists) {
+                    state.students.push({
+                        id: 'st_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                        name: item.name,
+                        grade: item.grade || activeGrade,
+                        major: item.major || activeMajor,
+                        gender: item.gender || 'L'
+                    });
+                    addedCount++;
+                }
+            });
+
+            saveData();
+            showToast(`Berhasil menambahkan ${addedCount} siswa baru dari Excel!`, "success");
+
+            // Reset upload preview & switch tab to list
+            parsedExcelData = [];
+            document.getElementById('excel-file-input').value = '';
+            document.getElementById('excel-preview-container').classList.add('hidden');
+            
+            switchRosterSubTab('manual');
+            renderRosterModalTable();
+        }
+
+        function downloadExcelTemplate() {
+            const templateRows = [
+                { "Nama Siswa": "Ahmad Rizky Pratama", "Jenis Kelamin (L/P)": "L", "Kelas": "X", "Jurusan": "TM" },
+                { "Nama Siswa": "Bunga Citra Lestari", "Jenis Kelamin (L/P)": "P", "Kelas": "X", "Jurusan": "TM" },
+                { "Nama Siswa": "Chandra Wijaya", "Jenis Kelamin (L/P)": "L", "Kelas": "X", "Jurusan": "TM" }
+            ];
+
+            const ws = XLSX.utils.json_to_sheet(templateRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Template_Siswa");
+
+            XLSX.writeFile(wb, "Template_Import_Siswa_Sosiometri.xlsx");
+            showToast("Template Excel berhasil diunduh!", "success");
         }
 
 
@@ -583,6 +885,26 @@
             }
         }
 
+        function switchRosterSubTab(sub) {
+            const btnUpload = document.getElementById('roster-tab-upload');
+            const btnManual = document.getElementById('roster-tab-manual');
+            const viewUpload = document.getElementById('roster-view-upload');
+            const viewManual = document.getElementById('roster-view-manual');
+
+            if (sub === 'upload') {
+                btnUpload.className = 'pb-2.5 border-b-2 border-emerald-600 text-emerald-700 flex items-center space-x-1.5 font-bold';
+                btnManual.className = 'pb-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center space-x-1.5';
+                viewUpload.classList.remove('hidden');
+                viewManual.classList.add('hidden');
+            } else {
+                btnManual.className = 'pb-2.5 border-b-2 border-emerald-600 text-emerald-700 flex items-center space-x-1.5 font-bold';
+                btnUpload.className = 'pb-2.5 border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center space-x-1.5';
+                viewManual.classList.remove('hidden');
+                viewUpload.classList.add('hidden');
+                renderRosterModalTable();
+            }
+        }
+
 
         function updateStudentDropdowns() {
             const grade = document.getElementById('student-grade').value;
@@ -622,12 +944,12 @@
             const reason = document.getElementById('choice-reason').value;
 
             if (selfId === c1 || selfId === c2 || selfId === c3) {
-                alert("Kamu tidak boleh memilih diri kamu sendiri!");
+                showToast("Kamu tidak boleh memilih diri kamu sendiri!", "warning");
                 return;
             }
 
             if (c1 === c2 || c1 === c3 || c2 === c3) {
-                alert("Pilihan 1, 2, dan 3 harus orang yang berbeda!");
+                showToast("Pilihan 1, 2, dan 3 harus orang yang berbeda!", "warning");
                 return;
             }
 
@@ -648,7 +970,7 @@
 
             saveData();
 
-            alert("Terima kasih! Angket sosiometri kamu telah berhasil disimpan.");
+            showToast("Terima kasih! Angket sosiometri kamu telah berhasil disimpan.", "success");
             document.getElementById('form-sosiometri').reset();
             updateStudentDropdowns();
         }
@@ -706,23 +1028,18 @@
                 }
             });
 
-            // Total maximum possible score or high percentile benchmark
             const studentList = Object.values(statsMap);
             const totalStudents = studentList.length;
             const scores = studentList.map(s => s.score);
             const maxScore = Math.max(...scores, 1);
 
-            // Classify social statuses based on PDF rubric
             const stars = [];
             const isolated = [];
             const pairs = [];
-            const cliques = [];
 
-            // Detect Pairs (Mutual Choice)
             const pairSet = new Set();
 
             studentList.forEach(item => {
-                // Star threshold (> 20% of max choices or top score)
                 if (item.score >= maxScore * 0.7 && item.score > 3) {
                     item.status = 'Bintang (Star)';
                     stars.push(item);
@@ -733,7 +1050,6 @@
                     item.status = 'Ditolak/Rendah';
                 }
 
-                // Check mutual pair (A chose B AND B chose A)
                 item.chooses.forEach(chosenId => {
                     if (statsMap[chosenId] && statsMap[chosenId].chooses.includes(item.student.id)) {
                         const pairKey = [item.student.id, chosenId].sort().join('-');
@@ -756,7 +1072,6 @@
             };
         }
 
-
         function renderAdminDashboard() {
             const grade = document.getElementById('admin-filter-grade').value;
             const major = document.getElementById('admin-filter-major').value;
@@ -773,10 +1088,10 @@
 
         function renderMatrixTable(calc) {
             const container = document.getElementById('matrix-container');
-            const { studentList, statsMap } = calc;
+            const { studentList } = calc;
 
             if (studentList.length === 0) {
-                container.innerHTML = '<div class="text-center py-8 text-slate-400">Belum ada data siswa di kelas & jurusan ini. Klik "Kelola Daftar Siswa" atau "Isi 50 Sampel Auto".</div>';
+                container.innerHTML = '<div class="text-center py-8 text-slate-400">Belum ada data siswa di kelas & jurusan ini. Klik "Kelola & Import Excel Siswa" atau "Isi 50 Sampel Auto".</div>';
                 return;
             }
 
@@ -787,7 +1102,6 @@
                             <th class="border border-slate-200 p-2 text-left min-w-[150px]">Pemilih \\ Dipilih</th>
             `;
 
-            // Column Headers (Chosen students)
             studentList.forEach((s, idx) => {
                 html += `<th class="border border-slate-200 p-1.5 w-8 font-semibold" title="${s.student.name}">${idx + 1}</th>`;
             });
@@ -802,7 +1116,6 @@
                     <tbody>
             `;
 
-            // Table Rows (Chooser)
             studentList.forEach((rowStudent, rowIdx) => {
                 html += `<tr class="hover:bg-slate-50">`;
                 html += `<td class="border border-slate-200 p-2 text-left font-medium text-slate-800 whitespace-nowrap">${rowIdx + 1}. ${rowStudent.student.name}</td>`;
@@ -832,7 +1145,6 @@
                 </tr>`;
             });
 
-            // Summary Bottom Row
             html += `
                 <tr class="bg-indigo-50 font-bold text-slate-800">
                     <td class="border border-slate-200 p-2 text-left">Frekuensi Dipilih (N)</td>
@@ -863,7 +1175,7 @@
             canvas.height = rect.height || 550;
 
             const calc = calculateSociometryStats();
-            const { studentList, statsMap } = calc;
+            const { studentList } = calc;
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -875,7 +1187,6 @@
                 return;
             }
 
-            // Calculate circle layout positions
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
             const radius = Math.min(centerX, centerY) - 80;
@@ -897,7 +1208,6 @@
             const nodePosMap = {};
             nodesPositions.forEach(n => nodePosMap[n.id] = n);
 
-            // Draw Arrows / Edges (Choices)
             studentList.forEach(s => {
                 const sourceNode = nodePosMap[s.student.id];
                 if (!sourceNode) return;
@@ -906,28 +1216,24 @@
                     const targetNode = nodePosMap[targetId];
                     if (!targetNode) return;
 
-                    // Thickness & Color based on Choice level
                     let strokeColor = '#414554';
                     let lineWidth = 1;
                     if (idx === 0) { strokeColor = '#818cf8'; lineWidth = 2.5; }
                     else if (idx === 1) { strokeColor = '#6366f1'; lineWidth = 1.8; }
                     else if (idx === 2) { strokeColor = '#475569'; lineWidth = 1; }
 
-                    // Draw Line with Arrow
                     drawArrow(ctx, sourceNode.x, sourceNode.y, targetNode.x, targetNode.y, targetNode.nodeRadius, strokeColor, lineWidth);
                 });
             });
 
-            // Draw Nodes
             nodesPositions.forEach(n => {
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, n.nodeRadius, 0, 2 * Math.PI);
 
-                // Fill color based on status
                 if (n.status.includes('Bintang')) {
-                    ctx.fillStyle = '#f59e0b'; // Amber Gold
+                    ctx.fillStyle = '#f59e0b';
                 } else if (n.status.includes('Terisolir')) {
-                    ctx.fillStyle = '#f43f5e'; // Rose Red
+                    ctx.fillStyle = '#f43f5e';
                 } else {
                     ctx.fillStyle = n.gender === 'P' ? '#ec4899' : '#3b82f6';
                 }
@@ -937,17 +1243,14 @@
                 ctx.strokeStyle = '#0f172a';
                 ctx.stroke();
 
-                // Draw Label
                 ctx.fillStyle = '#f8fafc';
                 ctx.font = 'bold 10px Inter';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
 
-                // Display Short Initial/Name
                 const firstName = n.name.split(' ')[0];
                 ctx.fillText(firstName.substring(0, 7), n.x, n.y);
 
-                // Draw Score Badge
                 ctx.beginPath();
                 ctx.arc(n.x + n.nodeRadius - 4, n.y - n.nodeRadius + 4, 9, 0, 2 * Math.PI);
                 ctx.fillStyle = '#1e293b';
@@ -968,7 +1271,6 @@
             const dy = toY - fromY;
             const angle = Math.atan2(dy, dx);
 
-            // Calculate start and end offset to avoid overlapping node center
             const startX = fromX + 15 * Math.cos(angle);
             const startY = fromY + 15 * Math.sin(angle);
             const endX = toX - (targetRadius + 3) * Math.cos(angle);
@@ -981,7 +1283,6 @@
             ctx.lineWidth = width;
             ctx.stroke();
 
-            // Arrow tip
             ctx.beginPath();
             ctx.moveTo(endX, endY);
             ctx.lineTo(endX - headlen * Math.cos(angle - Math.PI / 6), endY - headlen * Math.sin(angle - Math.PI / 6));
@@ -990,9 +1291,8 @@
             ctx.fill();
         }
 
-
         function renderReportView(calc) {
-            const { studentList, stars, isolated, pairs, statsMap } = calc;
+            const { studentList, stars, isolated, pairs } = calc;
 
             document.getElementById('stat-star-count').innerText = stars.length;
             document.getElementById('stat-star-names').innerText = stars.map(s => s.student.name).join(', ') || '-';
@@ -1002,7 +1302,6 @@
 
             document.getElementById('stat-pair-count').innerText = `${pairs.length} Pasang`;
 
-            // Status Table Body
             const tbody = document.getElementById('table-status-body');
             tbody.innerHTML = '';
 
@@ -1038,7 +1337,6 @@
                 `;
             });
 
-            // Action Plan Narrative
             const planBox = document.getElementById('bk-action-plan');
             planBox.innerHTML = `
                 <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
@@ -1051,7 +1349,6 @@
                 </div>
             `;
         }
-
 
         function openRosterModal() {
             const grade = document.getElementById('admin-filter-grade').value;
@@ -1075,26 +1372,30 @@
 
             tbody.innerHTML = '';
 
-            students.forEach((s, idx) => {
-                const hasFilled = responses.some(r => r.studentId === s.id);
-                const statusBadge = hasFilled
-                    ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold"><i class="fa-solid fa-check mr-1"></i>Sudah</span>`
-                    : `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">Belum</span>`;
+            if (students.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">Belum ada siswa terdaftar di kelas ini. Masukkan manual atau upload file Excel.</td></tr>';
+            } else {
+                students.forEach((s, idx) => {
+                    const hasFilled = responses.some(r => r.studentId === s.id);
+                    const statusBadge = hasFilled
+                        ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold"><i class="fa-solid fa-check mr-1"></i>Sudah</span>`
+                        : `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">Belum</span>`;
 
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="p-2.5 text-center font-medium">${idx + 1}</td>
-                        <td class="p-2.5 font-medium text-slate-800">${s.name}</td>
-                        <td class="p-2.5">${s.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</td>
-                        <td class="p-2.5 text-center">${statusBadge}</td>
-                        <td class="p-2.5 text-center">
-                            <button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:text-red-700 p-1" title="Hapus Responden">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            });
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="p-2.5 text-center font-medium">${idx + 1}</td>
+                            <td class="p-2.5 font-medium text-slate-800">${s.name}</td>
+                            <td class="p-2.5">${s.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</td>
+                            <td class="p-2.5 text-center">${statusBadge}</td>
+                            <td class="p-2.5 text-center">
+                                <button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:text-red-700 p-1" title="Hapus Siswa">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
 
             document.getElementById('roster-total-text').innerText = `Total: ${students.length} siswa`;
         }
@@ -1106,95 +1407,85 @@
             const genderSelect = document.getElementById('input-new-gender');
 
             const name = nameInput.value.trim();
-            if (!name) return;
+            if (!name) {
+                showToast("Nama siswa tidak boleh kosong!", "warning");
+                return;
+            }
 
-            state.students.push({
-                id: 'std_' + Date.now(),
+            const newStudent = {
+                id: 'st_' + Date.now(),
                 name: name,
                 grade: grade,
                 major: major,
                 gender: genderSelect.value
+            };
+
+            state.students.push(newStudent);
+            saveData();
+
+            nameInput.value = '';
+            renderRosterModalTable();
+            showToast(`Siswa "${name}" berhasil ditambahkan!`, "success");
+        }
+
+        function deleteStudent(id) {
+            const s = state.students.find(item => item.id === id);
+            if (!s) return;
+
+            state.students = state.students.filter(item => item.id !== id);
+            state.responses = state.responses.filter(item => item.studentId !== id);
+
+            saveData();
+            renderRosterModalTable();
+            showToast(`Siswa "${s.name}" berhasil dihapus.`, "info");
+        }
+
+        function generateSample50() {
+            const grade = document.getElementById('admin-filter-grade').value;
+            const major = document.getElementById('admin-filter-major').value;
+
+            let students = getActiveFilteredStudents();
+            if (students.length === 0) {
+                showToast("Tidak ada siswa di kelas ini. Menggunakan sampel siswa bawaan...", "info");
+                students = DEFAULT_STUDENTS.filter(s => s.grade === grade && s.major === major);
+            }
+
+            if (students.length === 0) return;
+
+            // Clear existing responses for current class
+            state.responses = state.responses.filter(r => !(r.grade === grade && r.major === major));
+
+            students.forEach(student => {
+                const candidates = students.filter(s => s.id !== student.id);
+                if (candidates.length >= 3) {
+                    const shuffled = [...candidates].sort(() => 0.5 - Math.random());
+                    state.responses.push({
+                        id: 'resp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+                        studentId: student.id,
+                        grade: grade,
+                        major: major,
+                        choice1: shuffled[0].id,
+                        choice2: shuffled[1].id,
+                        choice3: shuffled[2].id,
+                        reason: 'Rekan kerja praktik yang kompak.',
+                        timestamp: new Date().toISOString()
+                    });
+                }
             });
 
             saveData();
-            nameInput.value = '';
-            renderRosterModalTable();
-        }
-
-        function deleteStudent(studentId) {
-            if (confirm("Apakah Anda yakin ingin menghapus siswa ini? Data tanggapan angket siswa ini juga akan terhapus.")) {
-                state.students = state.students.filter(s => s.id !== studentId);
-                state.responses = state.responses.filter(r => r.studentId !== studentId && r.choice1 !== studentId && r.choice2 !== studentId && r.choice3 !== studentId);
-                saveData();
-                renderRosterModalTable();
-            }
-        }
-
-
-        function generateSample50() {
-            if (confirm("Ini akan menambahkan 50 siswa sampel beserta jawaban sosiometri realistis untuk Kelas X TM, XI TKRO, XII LK, dan X ULP. Lanjutkan?")) {
-                state.students = [...DEFAULT_STUDENTS];
-                state.responses = [];
-
-                // Generate realistic simulated choices for each student
-                const groupGrades = ['X', 'XI', 'XII', 'X'];
-                const groupMajors = ['TM', 'TKRO', 'LK', 'ULP'];
-
-                for (let i = 0; i < groupGrades.length; i++) {
-                    const g = groupGrades[i];
-                    const m = groupMajors[i];
-                    const classStudents = state.students.filter(s => s.grade === g && s.major === m);
-
-                    if (classStudents.length < 4) continue;
-
-                    // Choose a star student
-                    const starStudent = classStudents[0];
-
-                    classStudents.forEach((student, idx) => {
-                        // Pick 3 choices excluding self
-                        const peers = classStudents.filter(p => p.id !== student.id);
-
-                        let c1 = starStudent.id;
-                        if (student.id === starStudent.id) {
-                            c1 = peers[0].id;
-                        }
-
-                        let available = peers.filter(p => p.id !== c1);
-                        let c2 = available[Math.floor(Math.random() * available.length)].id;
-                        available = available.filter(p => p.id !== c2);
-                        let c3 = available[Math.floor(Math.random() * available.length)].id;
-
-                        state.responses.push({
-                            id: 'resp_gen_' + student.id,
-                            studentId: student.id,
-                            grade: g,
-                            major: m,
-                            choice1: c1,
-                            choice2: c2,
-                            choice3: c3,
-                            reason: 'Rekan kerja praktik yang terampil dan dapat diandalkan.',
-                            timestamp: new Date().toISOString()
-                        });
-                    });
-                }
-
-                saveData();
-                renderAdminDashboard();
-                updateStudentDropdowns();
-                alert("50 Sampel Responden dan Angket Berhasil Dibuat!");
-            }
+            renderAdminDashboard();
+            showToast("Berhasil generate sampel jawaban otomatis!", "success");
         }
 
         function resetCurrentClassData() {
             const grade = document.getElementById('admin-filter-grade').value;
             const major = document.getElementById('admin-filter-major').value;
 
-            if (confirm(`Apakah Anda yakin ingin menghapus SELURUH data sosiometri untuk Kelas ${grade} ${major}?`)) {
-                state.responses = state.responses.filter(r => !(r.grade === grade && r.major === major));
-                saveData();
-                renderAdminDashboard();
-                alert("Data sosiometri kelas terpilih berhasil di-reset.");
-            }
+            state.responses = state.responses.filter(r => !(r.grade === grade && r.major === major));
+            saveData();
+            renderAdminDashboard();
+            showToast(`Data jawaban angket untuk Kelas ${grade} ${major} telah direset.`, "info");
         }
 
         function exportCSV() {
@@ -1202,46 +1493,32 @@
             const { studentList } = calc;
 
             if (studentList.length === 0) {
-                alert("Tidak ada data untuk diexport!");
+                showToast("Tidak ada data untuk diekspor!", "warning");
                 return;
             }
 
-            let csvContent = "data:text/csv;charset=utf-8,";
-            csvContent += "No,Nama Siswa,Gender,Kelas,Jurusan,Pilihan 1,Pilihan 2,Pilihan 3,Total Skor,Status Sosial\n";
-
+            let csv = 'No,Nama Siswa,Gender,Skor Total,Dipilih P1,Dipilih P2,Dipilih P3,Status\n';
             studentList.forEach((s, idx) => {
-                const c1Name = state.students.find(x => x.id === s.chooses[0])?.name || '-';
-                const c2Name = state.students.find(x => x.id === s.chooses[1])?.name || '-';
-                const c3Name = state.students.find(x => x.id === s.chooses[2])?.name || '-';
-
-                csvContent += `${idx + 1},"${s.student.name}",${s.student.gender},${s.student.grade},${s.student.major},"${c1Name}","${c2Name}","${c3Name}",${s.score},"${s.status}"\n`;
+                csv += `"${idx + 1}","${s.student.name}","${s.student.gender}","${s.score}","${s.p1Count}","${s.p2Count}","${s.p3Count}","${s.status}"\n`;
             });
 
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement("a");
-            link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `Sosiometri_${document.getElementById('admin-filter-grade').value}_${document.getElementById('admin-filter-major').value}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Sosiometri_${document.getElementById('admin-filter-grade').value}_${document.getElementById('admin-filter-major').value}.csv`;
+            a.click();
+            showToast("File CSV berhasil diunduh!", "success");
         }
 
         function triggerPrint() {
-            switchAdminSubTab('report');
-            setTimeout(() => {
-                window.print();
-            }, 200);
+            window.print();
         }
 
         // Initialize App on Page Load
-        window.onload = function () {
+        window.onload = function() {
             loadData();
             updateStudentDropdowns();
-
-            // Window Resize Handler for Sociogram Canvas
-            window.addEventListener('resize', () => {
-                renderSociogramCanvas();
-            });
         };
     </script>
 </body>
